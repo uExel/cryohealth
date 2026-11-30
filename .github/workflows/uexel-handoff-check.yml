@@ -1,6 +1,6 @@
 # Copied into each product repo's .github/workflows/ by bin/uexel-onboard.
-# Fails the PR when docs/ai/HANDOFF.md was not updated on the branch — the deterministic
-# enforcement of "handoff is mandatory".
+# Fails the PR when neither docs/ai/HANDOFF.md nor a file under docs/ai/sessions/ was
+# updated on the branch — the deterministic enforcement of "handoff is mandatory".
 name: uexel-handoff-check
 on:
   pull_request:
@@ -12,11 +12,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: HANDOFF.md must be updated on this branch
+      - name: Handoff must be updated on this branch
         run: |
-          if git diff --name-only "origin/${{ github.base_ref }}...HEAD" | grep -qx 'docs/ai/HANDOFF.md'; then
-            echo "HANDOFF.md updated in this PR — ok"
+          if git diff --name-only "origin/${{ github.base_ref }}...HEAD" | grep -Eq '^docs/ai/HANDOFF\.md$|^docs/ai/sessions/.+\.md$'; then
+            echo "Handoff updated in this PR — ok"
           else
-            echo "::error::docs/ai/HANDOFF.md was not updated on this branch. Run /uexel:handoff and commit it."
+            echo "::error::Add or update docs/ai/HANDOFF.md or a file under docs/ai/sessions/. Run /uexel:handoff and commit it."
             exit 1
           fi
