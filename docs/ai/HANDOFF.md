@@ -1,52 +1,37 @@
-# HANDOFF — cryohealth — 2026-11-21
-Session: land-open-frontend-prs  Model: claude-sonnet-5-5  Branch: docs/data-api-examples-match-api  Goal: land the open frontend PRs, each independently verified live  Task: make the /data Open Data examples match what the API really returns
+# HANDOFF â€” cryohealth â€” 2026-11-30
+Session: handoff-check-fix  Model: big-pickle  Branch: fix/handoff-check-sessions  Goal: stop false red handoff checks on PRs that add a session note  Task: accept a new file under docs/ai/sessions/ as a valid handoff
 
 ## State
-`main` is at 1b98070. Every frontend PR is merged or closed: #65 to #71, #74 to #77, #79 to #82 merged; #72 closed (superseded by #74); #73 merged, reverted (#78), re-landed as #79. #74, #79, #80, #81 and #82 each got an independent live check (PASS+NOTES) before merge. No other PRs are open besides this one. The only open issue is #1 (goal "Dashboard on real API", owned by shaan360): no mock files remain and the lake detail shows the stale state, but its alerts criterion was not re-checked here, so it was left open.
-
-This branch (docs text plus one link rule in `src/routes/data.tsx`):
-- `/lakes` example now has the real shape `{ items, total, page, pageSize }` with the camelCase fields the API sends (`currentTier` lowercase, `currentRiskScore`, `currentScore`, `geom`); the card says page/pageSize exist and the default page size is 50.
-- The detail example moved from `/lakes/{lakeId}` to `/lakes/{lakeId}/detail`, the endpoint that returns `{ lake, history, alerts, glaciers }`. The card now says the `glaciers` list is the whole glacier inventory (it is not filtered to nearby glaciers), history is oldest first, up to 120 rows, and empty until scores exist.
-- `/hot-lakes` example is a bare array, with the risk score as a string ("0.7800"), as the API sends it.
-- Card links used to drop the placeholder and left `/lakes//detail` or `/lakes/`; they now open the collection (`/lakes`, `/glaciers`).
+`main` is at da714a3. Issue #1 (Dashboard on real API) is CLOSED as completed: after CryoHealth-api PR #49 was independently checked, merged and deployed, the live API returns 83â€“114 real history points for each of the 6 lakes, with `stale` present and false. This repo has 0 open issues and 0 open PRs. The two old red handoff checks the owner asked about (#72 closed, #78 merged) are historical; both failed only because the branch did not change `docs/ai/HANDOFF.md`.
 
 ## Done this session
-- Checked on this branch: `tsc --noEmit` 92 errors against the `main` baseline of 92, 0 new sites; `bun test` 23 pass, 0 fail; build passes. Shapes were read from the live API (`api.cryohealth.io`, GET only) and the API source (`CryoHealth-api/src/lakes/lakes.service.ts`).
+- Found the root cause in `.github/workflows/uexel-handoff-check.yml`: it used `grep -qx 'docs/ai/HANDOFF.md'`, so a PR that added a proper note under `docs/ai/sessions/` still failed. The repo already has a large `docs/ai/sessions/` folder, and the previous handoff listed this as an open question.
+- The check now accepts either a change to `docs/ai/HANDOFF.md` or a new/changed Markdown file under `docs/ai/sessions/`. This keeps the deterministic "handoff is mandatory" rule while letting each PR write its own note instead of every PR rewriting the same shared file and conflicting.
+- Updated this handoff to the current state so the PR passes both the old and new forms of the check.
 
 ## Not done / deferred
-- Independent live verification of this branch is pending.
-- The history row example (`score`, `confidence` as strings) comes from the API's SQL, not a live response: every deployed lake has an empty history.
-- The other `/data` examples (`/alerts`, `/glaciers`, `/glaciers/{id}`, `/facilities`, `/districts`, `/protocols`) were not compared against the real API in this PR.
-- In live data a lake's tier does not follow its score (Badswat is CRITICAL at 0.61; Shishper is WATCH at 0.79; `/lakes` shows `currentTier` "critical" next to `currentScore.tier` "high").
-- CryoHealth-api `chw-profiles.service.ts:189` does `dto.phone || undefined`, so clearing a CHW phone on edit returns 200 and keeps the old value. Facility contact clears correctly. Needs a PR in that repo.
-- Facilities, protocols, cases and CHW-profile pages show `body.error` ("Bad Request") instead of the API's `message` for non-409 delete failures.
-- Editing a lake cannot clear an existing population (a blank box is omitted from the update).
-- Lake chart: the CRITICAL label overlaps the plotted line near 0.65 to 0.7; the tooltip shows unrounded scores.
-- Signed-in `/chw` alert list was never seen rendered against real data.
-- Needs an API change deployed first (CryoHealth-api): admin "New case" needs API #25; district/glacier delete message needs API #24.
-- Before deploying API #26: it now reads `CORS_ORIGINS`; check the server value includes `https://cryohealth.io`.
-- About 17 old registered git worktrees from earlier sessions are being audited; nothing is deleted without the user's confirmation.
+- The same workflow is copied into product repos by `bin/uexel-onboard` from uExel/cryo-harness. That source template should get the same change, or the next onboard will overwrite this fix. Follow up there.
+- The historical red marks on #72 and #78 are not changed by this PR. Reopening or rewriting closed/merged PRs to hide an old result is not appropriate.
+- The other repos still have open work: CryoHealth-api has 2 issues and PR #31 held; cryohealth-app has 4 issues and PR #14; CryoHealth-geo has 8 issues.
 
 ## Next action
-Independent live check of this PR; merge it if it passes.
+Review and merge this PR. Then apply the same workflow change to the cryo-harness template so future repos inherit it.
 
 ## Open questions for a human
-- The `uexel-handoff-check` workflow fails any PR whose diff does not include `docs/ai/HANDOFF.md`. With one shared file that stops working once the first PR lands. Should it also accept a new `docs/ai/sessions/` file? The workflow comes from uExel/cryo-harness. Not blocking.
+- None blocking.
 
 ## Failed approaches (do not retry)
-- A linear `git rebase origin/main` of a branch that contains a merge: it replays commits in the wrong order and redoes resolved conflicts. Merge `main` in instead.
-- Checking a PR with `git fetch origin main pull/N/head` then `git checkout FETCH_HEAD`: `FETCH_HEAD` is `main`. Fetch into a named ref (`+pull/N/head:refs/pr/N`).
-- `z.preprocess` on a form field: input type becomes `unknown` and breaks `zodResolver` typing. Use a union.
-- `bun run lint` on a Windows checkout reports about 18,000 "Delete `␍`" errors because of CRLF; `main` has the same.
+- Pushing a handoff file to already closed/merged PRs #72 and #78 to clear old checks. The handoff workflow runs on pull_request events; those results are historical and the branches are no longer active work.
+- `bun run lint` on this Windows checkout reports about 18,000 "Delete `â`" errors because of CRLF; `main` has the same. Do not use it as a signal for docs/workflow-only changes.
 
 ## Loops run
 - none
 
 ## Files touched
-docs/ai/HANDOFF.md, src/routes/data.tsx.
+.github/workflows/uexel-handoff-check.yml, docs/ai/HANDOFF.md
 
 ## Verification status
-tests: `bun test` 23 pass, 0 fail  build: passes  tsc: 92 vs baseline 92, 0 new sites  lint: not run (docs and one regex)  review: none  qa: independent live check pending
+check logic: both `docs/ai/HANDOFF.md` and `docs/ai/sessions/<name>.md` accepted by the new grep; unrelated paths still rejected  tests: `bun test` 23 pass, 0 fail  build: not rerun (docs/workflow only)  review: none  qa: root cause confirmed in the failed CI logs of #72 and #78
 
 ## Resume with
 /uexel:orient   (then: gh pr list --repo uExel/cryohealth --state open)
