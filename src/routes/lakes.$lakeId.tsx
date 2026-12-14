@@ -15,6 +15,8 @@ import { BreakdownDetails, DriverBadge, DriverLegend } from "./glaciers.$glacier
 import { StatCard } from "@/components/cryohealth/StatCard";
 import { ClearedLabel, isClearedAlert } from "@/components/cryohealth/ClearedLabel";
 import { fetchLakeDetail } from "@/lib/cryohealth-client";
+import { ApiError } from "@/lib/cryohealth-api";
+import { QueryError } from "@/components/cryohealth/QueryError";
 import { formatPopulation, formatRiskScore } from "@/lib/lake-format";
 
 export const Route = createFileRoute("/lakes/$lakeId")({
@@ -32,7 +34,13 @@ export const Route = createFileRoute("/lakes/$lakeId")({
 
 function LakeDetail() {
   const { lakeId } = Route.useParams();
-  const { data: lakeBundle } = useQuery({
+  const {
+    data: lakeBundle,
+    isLoading,
+    isError,
+    error,
+    refetch,
+  } = useQuery({
     queryKey: ["lake", lakeId],
     queryFn: async () => {
       const data = await fetchLakeDetail(lakeId);
@@ -128,10 +136,39 @@ function LakeDetail() {
       .slice(0, 6);
   })();
 
-  if (!lake) {
+  if (isLoading) {
     return (
       <main className="mx-auto max-w-5xl px-4 py-10 text-sm text-muted-foreground">
         Loading lake…
+      </main>
+    );
+  }
+
+  if (isError) {
+    const notFound = error instanceof ApiError && error.status === 404;
+    return (
+      <main className="mx-auto max-w-5xl px-4 py-10">
+        <Link to="/lakes" className="text-xs text-primary hover:underline">
+          ← All lakes
+        </Link>
+        {notFound ? (
+          <p className="mt-3 text-sm text-muted-foreground">Lake not found.</p>
+        ) : (
+          <QueryError
+            className="mt-3"
+            title="Couldn't load this lake"
+            error={error}
+            onRetry={() => refetch()}
+          />
+        )}
+      </main>
+    );
+  }
+
+  if (!lake) {
+    return (
+      <main className="mx-auto max-w-5xl px-4 py-10 text-sm text-muted-foreground">
+        Lake not found.
       </main>
     );
   }

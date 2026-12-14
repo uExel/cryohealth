@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { fetchLakes, fetchFacilities } from "@/lib/cryohealth-client";
 import { HazardMap } from "@/components/cryohealth/HazardMap";
+import { QueryError } from "@/components/cryohealth/QueryError";
 import { TierBadge, type Tier } from "@/lib/tier";
 import { FreshnessStamp } from "@/components/cryohealth/FreshnessStamp";
 import { useState } from "react";
@@ -34,6 +35,8 @@ function LakesPage() {
     data: lakes,
     isLoading,
     isError,
+    error,
+    refetch,
   } = useQuery({
     queryKey: ["lakes"],
     queryFn: async () => {
@@ -41,7 +44,12 @@ function LakesPage() {
       return lakes;
     },
   });
-  const { data: facilities } = useQuery({
+  const {
+    data: facilities,
+    isError: facilitiesError,
+    error: facilitiesErrorObj,
+    refetch: refetchFacilities,
+  } = useQuery({
     queryKey: ["facilities"],
     queryFn: async () => {
       const { facilities } = await fetchFacilities();
@@ -85,16 +93,21 @@ function LakesPage() {
       </div>
 
       {isError && (
-        <div
-          className="mb-4 border-2 px-3 py-2 text-sm"
-          style={{
-            borderColor: "var(--color-watch)",
-            background: "var(--color-watch-soft)",
-            color: "var(--color-on-watch)",
-          }}
-        >
-          Couldn't load lakes from CryoHealth-api. Showing whatever loaded previously, if anything.
-        </div>
+        <QueryError
+          className="mb-4"
+          title="Couldn't load lakes from CryoHealth-api"
+          error={error}
+          onRetry={() => refetch()}
+        />
+      )}
+
+      {facilitiesError && (
+        <QueryError
+          className="mb-4"
+          title="Couldn't load health facilities"
+          error={facilitiesErrorObj}
+          onRetry={() => refetchFacilities()}
+        />
       )}
 
       {isLoading ? (

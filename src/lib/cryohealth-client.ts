@@ -117,12 +117,10 @@ export async function fetchLakesAdmin(): Promise<{ lakes: unknown[] }> {
   return { lakes: asArray(res) };
 }
 
-export async function fetchLakeDetail(lakeId: string): Promise<unknown | null> {
-  try {
-    return await apiFetch(`/lakes/${lakeId}/detail`, { method: "GET" }, token());
-  } catch {
-    return null;
-  }
+export async function fetchLakeDetail(lakeId: string): Promise<unknown> {
+  // Let failures propagate so the page can show an error and offer a retry.
+  // Swallowing them here made every outage look like a lake that does not exist.
+  return apiFetch(`/lakes/${lakeId}/detail`, { method: "GET" }, token());
 }
 
 export async function fetchFacilities(): Promise<{ facilities: unknown[] }> {
@@ -140,21 +138,19 @@ export async function fetchFacilitiesAdmin(): Promise<{
   return { facilities, total, hasMore: getProp<boolean>(res, "hasMore") ?? false };
 }
 
-export async function fetchGlacierDetail(glacierId: string): Promise<unknown | null> {
-  try {
-    const glacier = await apiFetch(`/glaciers/${glacierId}`, { method: "GET" }, token());
-    const observations = await apiFetch(
-      `/glaciers/${glacierId}/observations`,
-      { method: "GET" },
-      token(),
-    );
-    // fetchLakesFromApi() maps the API's camelCase + GeoJSON lakes to the lat/lng and
-    // snake_case fields the glacier page reads (raw /lakes has neither).
-    const lakes = await fetchLakesFromApi();
-    return { glacier, observations, lakes, cases: [] };
-  } catch {
-    return null;
-  }
+export async function fetchGlacierDetail(glacierId: string): Promise<unknown> {
+  // Failures propagate to the page; a 404 is rendered as "not found" by the
+  // caller, anything else as a retryable error.
+  const glacier = await apiFetch(`/glaciers/${glacierId}`, { method: "GET" }, token());
+  const observations = await apiFetch(
+    `/glaciers/${glacierId}/observations`,
+    { method: "GET" },
+    token(),
+  );
+  // fetchLakesFromApi() maps the API's camelCase + GeoJSON lakes to the lat/lng and
+  // snake_case fields the glacier page reads (raw /lakes has neither).
+  const lakes = await fetchLakesFromApi();
+  return { glacier, observations, lakes, cases: [] };
 }
 
 export async function fetchHazardScores(lakeId: string): Promise<unknown> {

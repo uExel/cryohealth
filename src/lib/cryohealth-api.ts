@@ -37,6 +37,22 @@ export type Lake = {
   downstream_population?: number | null;
 };
 
+/** An API failure that keeps the HTTP status, so the UI (and React Query's
+ *  retry policy) can tell "the server said this lake does not exist" apart from
+ *  "the network is down". Plain Error hid that and made every failure look
+ *  like a missing record. */
+export class ApiError extends Error {
+  readonly status: number;
+  readonly path: string;
+
+  constructor(message: string, status: number, path: string) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.path = path;
+  }
+}
+
 export function apiBaseUrl(): string {
   const url = import.meta.env.VITE_CRYOHEALTH_API_URL || process.env.CRYOHEALTH_API_URL;
   if (!url) return "https://api.cryohealth.io";
@@ -72,7 +88,8 @@ export async function fetchLakesFromApi(): Promise<Lake[]> {
 
   while (true) {
     const res = await fetch(`${base}/lakes?page=${page}&pageSize=${pageSize}`);
-    if (!res.ok) throw new Error(`CryoHealth-api /lakes returned ${res.status}`);
+    if (!res.ok)
+      throw new ApiError(`CryoHealth-api /lakes returned ${res.status}`, res.status, "/lakes");
     const body: { items: ApiLake[]; total: number } = await res.json();
     items.push(...body.items);
     if (items.length >= body.total || body.items.length === 0) break;
@@ -88,11 +105,16 @@ export async function fetchLakes(): Promise<Lake[]> {
   return body.items.map(toLake);
 }
 
-export type ApiHealth = { status: string; database: string };
+export type ApiHealth = {
+  status: string;
+  database: string;
+  email?: { status: "configured" | "disabled"; reasons: string[] };
+};
 
 export async function fetchApiHealth(): Promise<ApiHealth> {
   const res = await fetch(`${apiBaseUrl()}/health`);
-  if (!res.ok) throw new Error(`CryoHealth-api /health returned ${res.status}`);
+  if (!res.ok)
+    throw new ApiError(`CryoHealth-api /health returned ${res.status}`, res.status, "/health");
   return (await res.json()) as ApiHealth;
 }
 
@@ -129,7 +151,7 @@ export async function apiFetch<T = unknown>(
     } catch {
       /* fallback */
     }
-    throw new Error(errorMsg);
+    throw new ApiError(errorMsg, res.status, path);
   }
 
   if (contentType.includes("application/json")) {
