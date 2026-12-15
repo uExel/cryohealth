@@ -21,6 +21,16 @@ bun run format        # prettier --write .
 Tests are limited to pure helpers (no component or route tests yet). Deploys as a
 Cloudflare Worker (`wrangler.jsonc`, `main: src/server.ts`).
 
+
+> **Stale-section warning (checked 2026-12-15):** the `src/routes/api/`, `src/lib/db.ts`,
+> `src/lib/queries.ts` and `src/lib/jwt.ts` / `auth-guard.ts` entries below, and the first two
+> Gotchas, describe the old direct-to-Postgres architecture and no longer exist in the code.
+> The dashboard now calls CryoHealth-api over HTTP: `src/lib/cryohealth-client.ts` (data +
+> admin calls), `src/lib/cryohealth-api.ts` (`apiFetch`, `ApiError`, base URL from
+> `VITE_CRYOHEALTH_API_URL` / `CRYOHEALTH_API_URL`, default `https://api.cryohealth.io`) and
+> `src/lib/auth-client.ts` (login via the API, token in localStorage). Use `bun x tsc --noEmit`
+> for type checks — CI only runs lint + build.
+
 ## Map
 
 <!-- One line per top-level folder whose purpose a newcomer can't infer from its name.

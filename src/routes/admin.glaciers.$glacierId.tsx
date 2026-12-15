@@ -68,7 +68,7 @@ function GlacierDetailAdmin() {
   });
 
   const glacier = bundle?.glacier;
-  const observations = bundle?.observations ?? [];
+  const observations: ObservationRow[] = bundle?.observations ?? [];
 
   if (isLoading) return <AdminPlaceholder title="Glacier detail" subtitle="Loading…" />;
   if (isError)

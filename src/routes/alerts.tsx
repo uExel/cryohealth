@@ -5,6 +5,7 @@ import { TierBadge, type Tier } from "@/lib/tier";
 import { useAuth } from "@/lib/auth";
 import { FreshnessStamp } from "@/components/cryohealth/FreshnessStamp";
 import { ClearedLabel, isClearedAlert } from "@/components/cryohealth/ClearedLabel";
+import { QueryError } from "@/components/cryohealth/QueryError";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/alerts")({
@@ -30,7 +31,7 @@ function AlertsPage() {
   const { user, isAdmin, isCHW } = useAuth();
   const qc = useQueryClient();
 
-  const { data } = useQuery({
+  const { data, isError, error, refetch } = useQuery({
     queryKey: ["alerts-all"],
     queryFn: async (): Promise<
       {
@@ -95,6 +96,14 @@ function AlertsPage() {
         lastUpdated={data && data.length > 0 ? data[0].created_at : null}
         className="mt-1 text-muted-foreground"
       />
+      {isError && (
+        <QueryError
+          className="mt-4"
+          title="Couldn't load alerts"
+          error={error}
+          onRetry={() => refetch()}
+        />
+      )}
       <ul className="mt-4 space-y-3">
         {(data ?? []).map((a) => {
           const cleared = isClearedAlert(a.status);
@@ -114,8 +123,10 @@ function AlertsPage() {
                     {cleared && <ClearedLabel clearedAt={a.clearedAt} />}
                     <div className="text-xs text-muted-foreground">
                       {new Date(a.created_at).toLocaleString()} · {a.district_name ?? "—"} · window{" "}
-                      {a.estimated_window ?? "—"} · ~{a.affected_population?.toLocaleString() ?? 0}{" "}
-                      affected
+                      {a.estimated_window ?? "—"} ·{" "}
+                      {a.affected_population != null
+                        ? `~${a.affected_population.toLocaleString()} affected`
+                        : "affected: —"}
                     </div>
                   </div>
                   <TierBadge tier={a.tier as Tier} solid={a.tier === "CRITICAL"} />

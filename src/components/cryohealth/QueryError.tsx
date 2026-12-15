@@ -9,7 +9,7 @@ function describeQueryError(error: unknown): string {
   }
   if (error instanceof Error) {
     return error.message === "Failed to fetch"
-      ? "Couldn't reach CryoHealth-api. Check your connection."
+      ? "Couldn't reach CryoHealth-api. It may be temporarily down, or your connection may be offline."
       : error.message;
   }
   return "An unexpected error occurred.";

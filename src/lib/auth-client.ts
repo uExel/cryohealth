@@ -30,7 +30,7 @@ export function decodeUser(token: string): AuthUser | null {
 }
 
 export async function login(identifier: string, password: string): Promise<AuthUser> {
-  const body = await apiFetch("/auth/login", {
+  const body = await apiFetch<{ accessToken: string; name: string; role: Role }>("/auth/login", {
     method: "POST",
     body: JSON.stringify({ identifier, password }),
   });
