@@ -11,6 +11,7 @@ import { ArrowRight, Activity, Mountain, Bell, Users, Github, Scale } from "luci
 import heroImage from "@/assets/glacial-hero.jpg";
 import { FreshnessStamp } from "@/components/cryohealth/FreshnessStamp";
 import { StatCard } from "@/components/cryohealth/StatCard";
+import { QueryError } from "@/components/cryohealth/QueryError";
 import { formatPopulation, formatRiskScore } from "@/lib/lake-format";
 
 const GITHUB_REPO_URL = "https://github.com/uExel/cryohealth";
@@ -55,14 +56,14 @@ export const Route = createFileRoute("/dashboard")({
 });
 
 function Index() {
-  const { data: kpis } = useQuery({
+  const kpisQuery = useQuery({
     queryKey: ["kpis"],
     queryFn: async () => {
       return fetchKpis();
     },
   });
 
-  const { data: hotLakes } = useQuery({
+  const hotLakesQuery = useQuery({
     queryKey: ["hotLakes"],
     queryFn: async (): Promise<
       {
@@ -78,7 +79,7 @@ function Index() {
     },
   });
 
-  const { data: recentAlerts } = useQuery({
+  const recentAlertsQuery = useQuery({
     queryKey: ["recentAlerts"],
     queryFn: async (): Promise<
       {
@@ -93,6 +94,17 @@ function Index() {
       return ((await fetchOpenAlerts()).alerts ?? []).map(withFeedFieldNames);
     },
   });
+
+  const kpis = kpisQuery.data;
+  const hotLakes = hotLakesQuery.data;
+  const recentAlerts = recentAlertsQuery.data;
+  const dashboardHasError = kpisQuery.isError || hotLakesQuery.isError || recentAlertsQuery.isError;
+  const dashboardError = kpisQuery.error ?? hotLakesQuery.error ?? recentAlertsQuery.error;
+  const refetchDashboard = () => {
+    void kpisQuery.refetch();
+    void hotLakesQuery.refetch();
+    void recentAlertsQuery.refetch();
+  };
 
   const latestUpdate = (hotLakes ?? []).reduce<string | null>(
     (latest, l) => (!latest || l.last_updated > latest ? l.last_updated : latest),
@@ -129,6 +141,15 @@ function Index() {
           </Link>
         </div>
       </section>
+
+      {dashboardHasError && (
+        <QueryError
+          className="mt-4"
+          title="Some dashboard data couldn't load"
+          error={dashboardError}
+          onRetry={refetchDashboard}
+        />
+      )}
 
       <section className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
         <StatCard

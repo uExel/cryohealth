@@ -1,13 +1,14 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- these helpers return the API's untyped JSON; each route types the rows it reads. */
 import { apiBaseUrl, apiFetch, fetchLakesFromApi } from "./cryohealth-api";
 import { getToken } from "./auth-client";
 
-type Json = Record<string, unknown>;
+type Json = Record<string, any>;
 
 function token(): string | undefined {
   return getToken() ?? undefined;
 }
 
-function asArray(value: unknown): unknown[] {
+function asArray(value: unknown): any[] {
   if (Array.isArray(value)) return value;
   if (value && typeof value === "object") {
     const obj = value as Json;
@@ -40,14 +41,13 @@ export async function fetchKpis(): Promise<Json> {
   return (await apiFetch("/kpis", { method: "GET" }, token())) as Json;
 }
 
-export async function fetchHotLakes(): Promise<{ lakes: unknown[] }> {
+export async function fetchHotLakes(): Promise<{ lakes: any[] }> {
   return { lakes: asArray(await apiFetch("/hot-lakes", { method: "GET" }, token())) };
 }
 
-export async function fetchOpenAlerts(): Promise<{ alerts: unknown[] }> {
+export async function fetchOpenAlerts(): Promise<{ alerts: any[] }> {
   const res = await apiFetch("/alerts?pageSize=50", { method: "GET" }, token());
-  const alerts =
-    getProp<unknown[]>(res, "items") || getProp<unknown[]>(res, "alerts") || asArray(res);
+  const alerts = getProp<any[]>(res, "items") || getProp<any[]>(res, "alerts") || asArray(res);
   // Only active HIGH/CRITICAL alerts count as "open" for CHWs; the API tier is lowercase.
   return {
     alerts: alerts.filter((a) => {
@@ -58,18 +58,18 @@ export async function fetchOpenAlerts(): Promise<{ alerts: unknown[] }> {
   };
 }
 
-export async function fetchGlaciers(): Promise<{ glaciers: unknown[] }> {
+export async function fetchGlaciers(): Promise<{ glaciers: any[] }> {
   return { glaciers: asArray(await apiFetch("/glaciers", { method: "GET" }, token())) };
 }
 
-export async function fetchProtocols(): Promise<{ protocols: unknown[] }> {
+export async function fetchProtocols(): Promise<{ protocols: any[] }> {
   return { protocols: asArray(await apiFetch("/protocols", { method: "GET" }, token())) };
 }
 
 /** CryoHealth-api sends alerts in camelCase (createdAt, bodyEn, estimatedWindow, ...), but
  *  the public alert feed reads snake_case (created_at, body_en, ...). Add the snake_case keys
  *  and keep the originals, so admin.alerts.tsx, which reads camelCase, is unaffected. */
-export function withFeedFieldNames(alert: unknown): unknown {
+export function withFeedFieldNames(alert: unknown): any {
   const a = alert as Record<string, unknown>;
   return {
     ...a,
@@ -82,55 +82,62 @@ export function withFeedFieldNames(alert: unknown): unknown {
 }
 
 export async function fetchAlerts(): Promise<{
-  alerts: unknown[];
+  alerts: any[];
   total: number;
   hasMore: boolean;
 }> {
   const res = await apiFetch("/alerts?includeCleared=true", { method: "GET" }, token());
   const alerts = (
-    getProp<unknown[]>(res, "items") ||
-    getProp<unknown[]>(res, "alerts") ||
+    getProp<any[]>(res, "items") ||
+    getProp<any[]>(res, "alerts") ||
     asArray(res)
   ).map(withFeedFieldNames);
   const total = getProp<number>(res, "total") ?? alerts.length;
   return { alerts, total, hasMore: alerts.length < total };
 }
 
-export async function fetchAlertAcks(): Promise<{ acks: unknown[] }> {
+export async function fetchAlertAcks(): Promise<{ acks: any[] }> {
   return { acks: asArray(await apiFetch("/alert-acks", { method: "GET" }, token())) };
 }
 
-export async function fetchDistricts(): Promise<{ districts: unknown[] }> {
+export async function fetchDistricts(): Promise<{ districts: any[] }> {
   return { districts: asArray(await apiFetch("/districts", { method: "GET" }, token())) };
 }
 
-export async function fetchChwProfiles(): Promise<{ profiles: unknown[] }> {
-  return { profiles: asArray(await apiFetch("/chw-profiles", { method: "GET" }, token())) };
+export async function fetchChwProfiles(): Promise<{
+  profiles: any[];
+  total?: number;
+  hasMore?: boolean;
+}> {
+  const res = await apiFetch("/chw-profiles", { method: "GET" }, token());
+  return {
+    profiles: asArray(res),
+    total: getProp<number>(res, "total"),
+    hasMore: getProp<boolean>(res, "hasMore"),
+  };
 }
 
-export async function fetchLakes(): Promise<{ lakes: unknown[] }> {
-  return { lakes: (await fetchLakesFromApi()) as unknown[] };
+export async function fetchLakes(): Promise<{ lakes: any[] }> {
+  return { lakes: (await fetchLakesFromApi()) as any[] };
 }
 
-export async function fetchLakesAdmin(): Promise<{ lakes: unknown[] }> {
+export async function fetchLakesAdmin(): Promise<{ lakes: any[] }> {
   const res = await apiFetch("/lakes-admin", { method: "GET" }, token());
   return { lakes: asArray(res) };
 }
 
-export async function fetchLakeDetail(lakeId: string): Promise<unknown | null> {
-  try {
-    return await apiFetch(`/lakes/${lakeId}/detail`, { method: "GET" }, token());
-  } catch {
-    return null;
-  }
+export async function fetchLakeDetail(lakeId: string): Promise<any> {
+  // Let failures propagate so the page can show an error and offer a retry.
+  // Swallowing them here made every outage look like a lake that does not exist.
+  return apiFetch(`/lakes/${lakeId}/detail`, { method: "GET" }, token());
 }
 
-export async function fetchFacilities(): Promise<{ facilities: unknown[] }> {
+export async function fetchFacilities(): Promise<{ facilities: any[] }> {
   return { facilities: asArray(await apiFetch("/facilities", { method: "GET" }, token())) };
 }
 
 export async function fetchFacilitiesAdmin(): Promise<{
-  facilities: unknown[];
+  facilities: any[];
   total: number;
   hasMore: boolean;
 }> {
@@ -140,49 +147,47 @@ export async function fetchFacilitiesAdmin(): Promise<{
   return { facilities, total, hasMore: getProp<boolean>(res, "hasMore") ?? false };
 }
 
-export async function fetchGlacierDetail(glacierId: string): Promise<unknown | null> {
-  try {
-    const glacier = await apiFetch(`/glaciers/${glacierId}`, { method: "GET" }, token());
-    const observations = await apiFetch(
-      `/glaciers/${glacierId}/observations`,
-      { method: "GET" },
-      token(),
-    );
-    // fetchLakesFromApi() maps the API's camelCase + GeoJSON lakes to the lat/lng and
-    // snake_case fields the glacier page reads (raw /lakes has neither).
-    const lakes = await fetchLakesFromApi();
-    return { glacier, observations, lakes, cases: [] };
-  } catch {
-    return null;
-  }
+export async function fetchGlacierDetail(glacierId: string): Promise<any> {
+  // Failures propagate to the page; a 404 is rendered as "not found" by the
+  // caller, anything else as a retryable error.
+  const glacier = await apiFetch(`/glaciers/${glacierId}`, { method: "GET" }, token());
+  const observations = await apiFetch(
+    `/glaciers/${glacierId}/observations`,
+    { method: "GET" },
+    token(),
+  );
+  // fetchLakesFromApi() maps the API's camelCase + GeoJSON lakes to the lat/lng and
+  // snake_case fields the glacier page reads (raw /lakes has neither).
+  const lakes = await fetchLakesFromApi();
+  return { glacier, observations, lakes, cases: [] };
 }
 
-export async function fetchHazardScores(lakeId: string): Promise<unknown> {
+export async function fetchHazardScores(lakeId: string): Promise<any> {
   return apiFetch(`/lakes/${lakeId}/hazard-scores`, { method: "GET" }, token());
 }
 
-export async function fetchCases(): Promise<{ cases: unknown[]; total: number; hasMore: boolean }> {
+export async function fetchCases(): Promise<{ cases: any[]; total: number; hasMore: boolean }> {
   const res = await apiFetch("/admin/cases", { method: "GET" }, token());
-  const cases = getProp<unknown[]>(res, "cases") || getProp<unknown[]>(res, "rows") || [];
+  const cases = getProp<any[]>(res, "cases") || getProp<any[]>(res, "rows") || [];
   const total = getProp<number>(res, "total") ?? cases.length;
   const hasMore = getProp<boolean>(res, "hasMore") ?? false;
   return { cases: asArray(cases), total, hasMore };
 }
 
-export async function fetchAdminUsers(): Promise<{ users: unknown[] }> {
+export async function fetchAdminUsers(): Promise<{ users: any[] }> {
   const res = await apiFetch("/users", { method: "GET" }, token());
   return { users: asArray(res) };
 }
 
-export async function fetchSync(): Promise<unknown> {
+export async function fetchSync(): Promise<any> {
   return apiFetch("/admin/sync", { method: "GET" }, token());
 }
 
-export async function fetchSystemHealth(): Promise<unknown> {
+export async function fetchSystemHealth(): Promise<any> {
   return apiFetch("/admin/health", { method: "GET" }, token());
 }
 
-export async function fetchAudit(): Promise<unknown> {
+export async function fetchAudit(): Promise<any> {
   return apiFetch("/admin/audit", { method: "GET" }, token());
 }
 
@@ -192,7 +197,7 @@ export async function fetchAudit(): Promise<unknown> {
  * can keep their existing res.ok / body.error handling.              *
  * ------------------------------------------------------------------ */
 
-export type ApiResult = { ok: boolean; status: number; body: unknown };
+export type ApiResult = { ok: boolean; status: number; body: any };
 
 export async function adminRequest(path: string, init: RequestInit = {}): Promise<ApiResult> {
   const base = apiBaseUrl();

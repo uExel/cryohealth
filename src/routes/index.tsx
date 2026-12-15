@@ -13,7 +13,8 @@ import {
   Users,
 } from "lucide-react";
 import heroImage from "@/assets/glacial-hero.jpg";
-import logo from "@/assets/cryohealth-logo.png";
+import logoPng from "@/assets/cryohealth-logo.png";
+import logoWebp from "@/assets/cryohealth-logo.webp";
 import { PipelineDiagram } from "@/components/cryohealth/PipelineDiagram";
 import { StatPair } from "@/components/cryohealth/StatCard";
 
@@ -66,13 +67,24 @@ function Landing() {
     <main>
       {/* HERO — split screen */}
       <section className="relative overflow-hidden border-b border-border">
-        <div className="mx-auto grid max-w-7xl gap-0 md:grid-cols-2">
+        <div className="mx-auto grid max-w-7xl gap-0 lg:grid-cols-2">
           <div className="relative flex flex-col justify-center px-6 py-16 md:px-12 md:py-24">
             <p className="text-xs font-semibold uppercase tracking-[0.22em] text-accent-foreground/70">
               Open source, MIT licensed · Built in Gilgit Baltistan
             </p>
-            <img src={logo} alt="CryoHealth logo" className="mt-6 h-20 w-20 object-contain" />
-            <h1 className="mt-4 text-4xl font-semibold leading-[1.05] text-foreground md:text-5xl lg:text-6xl">
+            {/* The original 1536x1024 PNG stays as the fallback; browsers that
+                support WebP load a ~5 KB downscaled version instead of 2.2 MB. */}
+            <picture>
+              <source srcSet={logoWebp} type="image/webp" />
+              <img
+                src={logoPng}
+                alt="CryoHealth logo"
+                width={80}
+                height={80}
+                className="mt-6 h-20 w-20 object-contain"
+              />
+            </picture>
+            <h1 className="mt-4 text-4xl font-semibold leading-[1.05] text-foreground lg:text-5xl xl:text-6xl">
               Prevention that arrives <span className="text-primary">before the flood</span> does.
             </h1>
             <p className="mt-5 max-w-xl text-base leading-relaxed text-muted-foreground md:text-lg">
@@ -99,7 +111,7 @@ function Landing() {
               in Gilgit district.
             </p>
           </div>
-          <div className="relative min-h-[320px] md:min-h-[640px]">
+          <div className="relative min-h-[320px] lg:min-h-[640px]">
             <img
               src={heroImage}
               alt="Aerial view of a turquoise glacial lake surrounded by Karakoram peaks at golden hour"

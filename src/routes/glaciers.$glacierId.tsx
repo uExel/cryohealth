@@ -15,6 +15,8 @@ import { haversineKm, glacierLakeAssocScore, lakeRiskNorm } from "@/lib/geo";
 import { glacierStatusWeight } from "@/lib/geo";
 import { StatCard, StatusPill } from "@/components/cryohealth/StatCard";
 import { fetchGlacierDetail } from "@/lib/cryohealth-client";
+import { ApiError } from "@/lib/cryohealth-api";
+import { QueryError } from "@/components/cryohealth/QueryError";
 import { formatPopulation, formatRiskScore } from "@/lib/lake-format";
 
 export const Route = createFileRoute("/glaciers/$glacierId")({
@@ -73,7 +75,13 @@ type CaseRow = {
 function GlacierDetail() {
   const { glacierId } = Route.useParams();
 
-  const { data: bundle, isLoading } = useQuery({
+  const {
+    data: bundle,
+    isLoading,
+    isError,
+    error,
+    refetch,
+  } = useQuery({
     queryKey: ["glacier", glacierId],
     queryFn: async () => {
       const data = await fetchGlacierDetail(glacierId);
@@ -135,6 +143,26 @@ function GlacierDetail() {
         Loading glacier…
       </main>
     );
+  if (isError) {
+    const notFound = error instanceof ApiError && error.status === 404;
+    return (
+      <main className="mx-auto max-w-5xl px-4 py-10">
+        <Link to="/admin" className="text-xs text-primary hover:underline">
+          ← Back to inventory
+        </Link>
+        {notFound ? (
+          <p className="mt-3 text-sm text-muted-foreground">Glacier not found.</p>
+        ) : (
+          <QueryError
+            className="mt-3"
+            title="Couldn't load this glacier"
+            error={error}
+            onRetry={() => refetch()}
+          />
+        )}
+      </main>
+    );
+  }
   if (!glacier)
     return (
       <main className="mx-auto max-w-5xl px-4 py-10 text-sm text-muted-foreground">
