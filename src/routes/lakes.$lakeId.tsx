@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { TierBadge, tierClasses, type Tier } from "@/lib/tier";
+import { TierBadge } from "@/lib/tier";
+import { tierClasses, type Tier } from "@/lib/tier-classes";
 import {
   LineChart,
   Line,
@@ -13,7 +14,8 @@ import {
 import { haversineKm, glacierLakeAssocScore, glacierStatusWeight } from "@/lib/geo";
 import { BreakdownDetails, DriverBadge, DriverLegend } from "./glaciers.$glacierId";
 import { StatCard } from "@/components/cryohealth/StatCard";
-import { ClearedLabel, isClearedAlert } from "@/components/cryohealth/ClearedLabel";
+import { ClearedLabel } from "@/components/cryohealth/ClearedLabel";
+import { isClearedAlert } from "@/lib/cleared-alert";
 import { fetchLakeDetail } from "@/lib/cryohealth-client";
 import { ApiError } from "@/lib/cryohealth-api";
 import { QueryError } from "@/components/cryohealth/QueryError";
