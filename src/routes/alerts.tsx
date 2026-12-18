@@ -4,7 +4,8 @@ import { fetchAlerts, fetchAlertAcks, adminRequest } from "@/lib/cryohealth-clie
 import { TierBadge, type Tier } from "@/lib/tier";
 import { useAuth } from "@/lib/auth";
 import { FreshnessStamp } from "@/components/cryohealth/FreshnessStamp";
-import { ClearedLabel, isClearedAlert } from "@/components/cryohealth/ClearedLabel";
+import { ClearedLabel } from "@/components/cryohealth/ClearedLabel";
+import { isClearedAlert } from "@/lib/cleared-alert";
 import { QueryError } from "@/components/cryohealth/QueryError";
 import { toast } from "sonner";
 

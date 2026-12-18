@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { decodeJwt } from "jose";
 import { getToken, decodeUser, signOut as clearToken, type AuthUser } from "@/lib/auth-client";
 import type { Role } from "@/lib/jwt";
@@ -71,17 +71,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const signOut = async () => {
+  const signOut = useCallback(async () => {
     clearToken();
     setUser(null);
-  };
+  }, []);
 
-  function load() {
+  const load = useCallback(() => {
     const token = getToken();
     setUser(token ? decodeUser(token) : null);
     setLoading(false);
     scheduleSignout(token, signOut);
-  }
+  }, [signOut]);
 
   useEffect(() => {
     load();
@@ -90,7 +90,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       window.removeEventListener("storage", load);
       if (signoutTimer) clearTimeout(signoutTimer);
     };
-  }, []);
+  }, [load]);
 
   const roles: Role[] = user ? [user.role] : [];
   const isAdmin = user?.role === "cryohealth_admin" || user?.role === "facility_admin";

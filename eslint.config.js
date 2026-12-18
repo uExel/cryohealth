@@ -36,5 +36,16 @@ export default tseslint.config(
       "@typescript-eslint/no-unused-vars": "off",
     },
   },
+  {
+    // shadcn/ui primitives and the context providers export a component together with its
+    // variants or hook on purpose. The rule only affects hot reload in `vite dev`, not production.
+    files: [
+      "src/components/ui/**/*.{ts,tsx}",
+      "src/lib/auth.tsx",
+      "src/lib/i18n.tsx",
+      "src/lib/theme.tsx",
+    ],
+    rules: { "react-refresh/only-export-components": "off" },
+  },
   eslintPluginPrettier,
 );

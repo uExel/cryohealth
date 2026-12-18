@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { tierClasses, type Tier } from "@/lib/tier";
+import { tierClasses, type Tier } from "@/lib/tier-classes";
 import { formatPopulation, formatRiskScore } from "@/lib/lake-format";
 
 type Lake = {
