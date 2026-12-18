@@ -15,7 +15,7 @@ import { BreakdownDetails, DriverBadge, DriverLegend } from "./glaciers.$glacier
 import { StatCard } from "@/components/cryohealth/StatCard";
 import { ClearedLabel, isClearedAlert } from "@/components/cryohealth/ClearedLabel";
 import { fetchLakeDetail } from "@/lib/cryohealth-client";
-import { ApiError } from "@/lib/cryohealth-api";
+import { ApiError, latestTimestamp } from "@/lib/cryohealth-api";
 import { QueryError } from "@/components/cryohealth/QueryError";
 import { formatPopulation, formatRiskScore } from "@/lib/lake-format";
 
@@ -59,6 +59,9 @@ function LakeDetail() {
           // aliases; last_updated and district_name are not always present.
           last_updated?: string;
           updatedAt?: string;
+          // When geo last scored / observed the lake (null until it has).
+          last_scored_at?: string | null;
+          last_observed_at?: string | null;
           district?: string | null;
           stale?: boolean;
           lat: number;
@@ -97,11 +100,14 @@ function LakeDetail() {
   const alerts = lakeBundle?.alerts ?? [];
 
   // Show "—" instead of a made-up value when the API has no data for a field.
-  const updatedRaw = lake?.last_updated ?? lake?.updatedAt;
-  const updatedLabel =
-    updatedRaw && !Number.isNaN(new Date(updatedRaw).getTime())
-      ? new Date(updatedRaw).toLocaleDateString()
-      : "—";
+  // updatedAt alone only moves on a tier change or an admin edit; the newest hazard
+  // score is what shows the lake is still being monitored.
+  const updatedRaw = latestTimestamp(lake?.last_scored_at, lake?.last_updated, lake?.updatedAt);
+  const updatedLabel = updatedRaw ? new Date(updatedRaw).toLocaleDateString() : "—";
+  // Scene capture date, stored at midnight UTC: format in UTC so it isn't shifted a day.
+  const observedLabel = lake?.last_observed_at
+    ? new Date(lake.last_observed_at).toLocaleDateString(undefined, { timeZone: "UTC" })
+    : "—";
   const confidenceRaw =
     lake?.current_confidence ?? lakeBundle?.history[lakeBundle.history.length - 1]?.confidence;
   const confidenceLabel =
@@ -196,11 +202,12 @@ function LakeDetail() {
         </div>
       </div>
 
-      <div className="mt-4 grid gap-3 md:grid-cols-4">
+      <div className="mt-4 grid gap-3 md:grid-cols-5">
         <StatCard label="Risk score" value={formatRiskScore(lake.current_risk_score)} />
         <StatCard label="Confidence" value={confidenceLabel} />
         <StatCard label="Downstream" value={formatPopulation(lake.downstream_population)} />
         <StatCard label="Updated" value={updatedLabel} />
+        <StatCard label="Last observed" value={observedLabel} />
       </div>
 
       <section className="mt-6 rounded-xl border border-border bg-card p-5">

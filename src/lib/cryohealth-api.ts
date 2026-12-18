@@ -20,6 +20,9 @@ type ApiLake = {
   updatedAt: string;
   currentRiskScore?: number | string | null;
   downstreamPopulation?: number | null;
+  // Newest HazardScore / Observation for the lake (null until geo has produced one).
+  currentScore?: { computedAt: string } | null;
+  currentArea?: { capturedAt: string } | null;
 };
 
 export type Lake = {
@@ -32,7 +35,11 @@ export type Lake = {
   district_id: string;
   district_name?: string;
   elevation_m: number | null;
+  /** When the lake's data last changed: its newest hazard score, or a tier change /
+   *  admin edit if that is newer. */
   last_updated: string;
+  /** Capture date of the newest satellite scene used for the lake; null if none yet. */
+  last_observed: string | null;
   current_risk_score?: number | null;
   downstream_population?: number | null;
 };
@@ -59,6 +66,21 @@ export function apiBaseUrl(): string {
   return url.replace(/\/+$/, "");
 }
 
+/** The newest of several ISO timestamps, ignoring missing or unparseable ones. */
+export function latestTimestamp(...values: (string | null | undefined)[]): string | null {
+  let best: string | null = null;
+  let bestMs = -Infinity;
+  for (const v of values) {
+    if (!v) continue;
+    const ms = new Date(v).getTime();
+    if (Number.isFinite(ms) && ms > bestMs) {
+      best = v;
+      bestMs = ms;
+    }
+  }
+  return best;
+}
+
 function toLake(l: ApiLake): Lake {
   const [lng, lat] = l.geom.coordinates;
   return {
@@ -71,7 +93,10 @@ function toLake(l: ApiLake): Lake {
     district_id: l.district,
     district_name: l.district,
     elevation_m: l.elevationM,
-    last_updated: l.updatedAt,
+    // updatedAt alone only moves on a tier change or an admin edit, so it read as months
+    // old even while geo scored the lake every day.
+    last_updated: latestTimestamp(l.currentScore?.computedAt, l.updatedAt) ?? l.updatedAt,
+    last_observed: l.currentArea?.capturedAt ?? null,
     // The API sends the numeric risk score as a string. A lake with no score or no known
     // population stays null (shown as "—" by lake-format.ts), never a fake 0.
     current_risk_score: l.currentRiskScore == null ? null : Number(l.currentRiskScore),

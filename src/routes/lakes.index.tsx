@@ -125,6 +125,7 @@ function LakesPage() {
               <th className="px-4 py-2">Lake</th>
               <th className="px-4 py-2">Tier</th>
               <th className="px-4 py-2">Last update</th>
+              <th className="px-4 py-2">Last observed</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
@@ -149,6 +150,12 @@ function LakesPage() {
                 </td>
                 <td className="px-4 py-2 text-muted-foreground">
                   {new Date(l.last_updated).toLocaleString()}
+                </td>
+                <td className="px-4 py-2 text-muted-foreground">
+                  {/* Scene capture date (stored at midnight UTC), so a date, not a time. */}
+                  {l.last_observed
+                    ? new Date(l.last_observed).toLocaleDateString(undefined, { timeZone: "UTC" })
+                    : "—"}
                 </td>
               </tr>
             ))}

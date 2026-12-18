@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
-import { ApiError, apiFetch, fetchApiHealth, fetchLakesFromApi } from "./cryohealth-api.ts";
+import {
+  ApiError,
+  apiFetch,
+  fetchApiHealth,
+  fetchLakesFromApi,
+  latestTimestamp,
+} from "./cryohealth-api.ts";
 
 const realFetch = globalThis.fetch;
 afterEach(() => {
@@ -92,4 +98,37 @@ test("fetchApiHealth exposes the email configuration status", async () => {
   assert.equal(health.status, "ok");
   assert.equal(health.email?.status, "disabled");
   assert.deepEqual(health.email?.reasons, ["SMTP_HOST is missing"]);
+});
+
+test("last_updated is the newest hazard score, not the months-old lake updatedAt", async () => {
+  const [lake] = await mapLakes([
+    apiLake({
+      updatedAt: "2026-09-27T17:53:38.068Z",
+      currentScore: { computedAt: "2026-12-18T10:04:07.201Z" },
+      currentArea: { capturedAt: "2026-12-15T00:00:00.000Z" },
+    }),
+  ]);
+  assert.equal(lake.last_updated, "2026-12-18T10:04:07.201Z");
+  assert.equal(lake.last_observed, "2026-12-15T00:00:00.000Z");
+});
+
+test("a tier change newer than the last score still wins, and no geo data falls back", async () => {
+  const [changed, unscored] = await mapLakes([
+    apiLake({
+      updatedAt: "2026-12-18T12:00:00Z",
+      currentScore: { computedAt: "2026-12-18T10:00:00Z" },
+    }),
+    apiLake({ id: "l2", currentScore: null, currentArea: null }),
+  ]);
+  assert.equal(changed.last_updated, "2026-12-18T12:00:00Z");
+  assert.equal(unscored.last_updated, "2026-08-17T00:00:00Z");
+  assert.equal(unscored.last_observed, null);
+});
+
+test("latestTimestamp skips missing and unparseable values", () => {
+  assert.equal(
+    latestTimestamp(null, "garbage", "2026-01-02T00:00:00Z", undefined),
+    "2026-01-02T00:00:00Z",
+  );
+  assert.equal(latestTimestamp(null, undefined), null);
 });
